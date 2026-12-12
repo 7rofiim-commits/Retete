@@ -391,6 +391,68 @@
   .rest-tag.finished { background: var(--wheat); color: #2c2420; animation: ring 0.9s ease-in-out infinite; }
   .rest-tag.finished .t-ic { background: #2c2420; color: var(--wheat); padding-left: 0; }
   @keyframes ring { 50% { transform: scale(1.06); } }
+  .alarm-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2.2rem;
+    padding: 1.5rem;
+    text-align: center;
+    background: rgba(34,28,24,0.99);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+  }
+  .alarm-overlay.show { display: flex; }
+  .alarm-circle {
+    position: relative;
+    width: min(68vw, 320px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--wheat);
+    color: #2c2420;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: clamp(2.8rem, 15vw, 4.4rem);
+    letter-spacing: -0.01em;
+    box-shadow: 0 0 0 12px rgba(243,234,217,0.14), 0 0 0 26px rgba(243,234,217,0.07);
+    animation: alarm-pulse 1s ease-in-out infinite;
+  }
+  .alarm-circle::after {
+    content: "";
+    position: absolute;
+    inset: 14px;
+    border: 3px solid rgba(44,36,32,0.3);
+    border-radius: 50%;
+  }
+  @keyframes alarm-pulse {
+    0%, 100% { transform: scale(0.88); }
+    50% { transform: scale(1.1); }
+  }
+  .alarm-what {
+    margin: 0;
+    color: #f3ead9;
+    font-size: 1.05rem;
+    line-height: 1.5;
+    white-space: pre-line;
+    max-width: 30ch;
+  }
+  .alarm-hint {
+    margin: 0;
+    color: rgba(243,234,217,0.7);
+    font-size: 0.9rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .alarm-circle { animation: alarm-fade 1.2s ease-in-out infinite; }
+    @keyframes alarm-fade { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+  }
   .timer-hint {
     margin: 0 auto 0.4rem;
     max-width: 34ch;
@@ -926,7 +988,7 @@
   var STORE = 'retete-timers';
   var timers = {};          // key -> { end: ms, state: 'running' | 'finished' }
   var ui = {};              // key -> { el, txt, ic, label, minutes }
-  var audioCtx = null, wakeLock = null, alarmTimer = null, alarmStop = null;
+  var wakeLock = null, alarmStop = null;
 
   function load() { try { timers = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) { timers = {}; } }
   function save() { try { localStorage.setItem(STORE, JSON.stringify(timers)); } catch (e) {} }
@@ -942,36 +1004,61 @@
     return h > 0 ? h + ':' + pad(mi) + ':' + pad(se) : pad(mi) + ':' + pad(se);
   }
 
+  // Alarma e un fișier audio obișnuit (generat aici), nu Web Audio: trece mai bine de butonul de silențios al iPhone-ului.
+  var alarmAudio = null, audioReady = false;
+
+  function makeAlarmUrl() {
+    var rate = 22050, beepLen = 0.22, gap = 0.12, tail = 0.9, n = 3;
+    var total = Math.floor(rate * (n * (beepLen + gap) + tail));
+    var data = new Int16Array(total);
+    for (var i = 0; i < n; i++) {
+      var start = Math.floor(rate * i * (beepLen + gap)), len = Math.floor(rate * beepLen);
+      for (var j = 0; j < len; j++) {
+        var env = Math.min(1, j / 400, (len - j) / 400);
+        data[start + j] = Math.round(Math.sin(2 * Math.PI * 880 * j / rate) * 0.9 * 32767 * env);
+      }
+    }
+    var buf = new ArrayBuffer(44 + data.length * 2), v = new DataView(buf);
+    function str(o, t) { for (var k = 0; k < t.length; k++) v.setUint8(o + k, t.charCodeAt(k)); }
+    str(0, 'RIFF'); v.setUint32(4, 36 + data.length * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, 'data'); v.setUint32(40, data.length * 2, true);
+    for (var m = 0; m < data.length; m++) v.setInt16(44 + m * 2, data[m], true);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+
+  // Se apelează la apăsarea butonului ▶ (atingere reală), ca iOS să permită sunetul mai târziu.
   function ensureAudio() {
     try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-    } catch (e) {}
-  }
-  function beepBurst() {
-    if (!audioCtx) return;
-    try {
-      var t0 = audioCtx.currentTime;
-      for (var i = 0; i < 3; i++) {
-        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-        o.type = 'sine'; o.frequency.value = 880;
-        g.gain.setValueAtTime(0.0001, t0 + i * 0.35);
-        g.gain.exponentialRampToValueAtTime(0.35, t0 + i * 0.35 + 0.03);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.35 + 0.28);
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(t0 + i * 0.35); o.stop(t0 + i * 0.35 + 0.3);
+      if (!alarmAudio) {
+        alarmAudio = new Audio(makeAlarmUrl());
+        alarmAudio.loop = true;
+        alarmAudio.preload = 'auto';
+        alarmAudio.setAttribute('playsinline', '');
+      }
+      if (!audioReady) {
+        alarmAudio.muted = true;
+        var pr = alarmAudio.play();
+        var done = function () { alarmAudio.pause(); alarmAudio.currentTime = 0; alarmAudio.muted = false; audioReady = true; };
+        if (pr && pr.then) pr.then(done).catch(function () { alarmAudio.muted = false; }); else done();
       }
     } catch (e) {}
   }
   function startAlarm() {
     stopAlarm();
-    beepBurst();
-    alarmTimer = setInterval(beepBurst, 1800);
+    try {
+      if (!alarmAudio) ensureAudio();
+      alarmAudio.muted = false;
+      alarmAudio.currentTime = 0;
+      var pr = alarmAudio.play();
+      if (pr && pr.catch) pr.catch(function () {});
+    } catch (e) {}
     alarmStop = setTimeout(stopAlarm, 60000);
   }
   function stopAlarm() {
-    if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
     if (alarmStop) { clearTimeout(alarmStop); alarmStop = null; }
+    try { if (alarmAudio) { alarmAudio.pause(); alarmAudio.currentTime = 0; } } catch (e) {}
   }
 
   function anyRunning() { return Object.keys(timers).some(function (k) { return timers[k].state === 'running'; }); }
@@ -1008,6 +1095,42 @@
     }
   }
 
+  var overlay = null, overlaySig = '';
+  function buildOverlay() {
+    overlay = document.createElement('div');
+    overlay.className = 'alarm-overlay';
+    overlay.setAttribute('role', 'alertdialog');
+    overlay.setAttribute('aria-live', 'assertive');
+    overlay.setAttribute('aria-label', 'Cronometru terminat. Atinge ecranul ca să oprești.');
+    overlay.tabIndex = 0;
+    overlay.innerHTML = '<div class="alarm-circle"><span>Gata!</span></div><p class="alarm-what"></p><p class="alarm-hint">Atinge ecranul ca să oprești</p>';
+    overlay.addEventListener('click', dismissAll);
+    overlay.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); dismissAll(); } });
+    document.body.appendChild(overlay);
+  }
+  function refreshOverlay() {
+    var fin = Object.keys(timers).filter(function (k) { return timers[k].state === 'finished' && ui[k]; });
+    if (!fin.length) { if (overlay) overlay.classList.remove('show'); overlaySig = ''; return; }
+    if (!overlay) buildOverlay();
+    var sig = fin.join('|');
+    if (sig !== overlaySig) {
+      overlaySig = sig;
+      overlay.querySelector('.alarm-what').textContent = fin.map(function (k) {
+        return (ui[k].recipe ? ui[k].recipe + ' · ' : '') + ui[k].label;
+      }).join('\n');
+    }
+    if (!overlay.classList.contains('show')) {
+      overlay.classList.add('show');
+      try { overlay.focus({ preventScroll: true }); } catch (e) {}
+    }
+  }
+  function dismissAll() {
+    Object.keys(timers).forEach(function (k) { if (timers[k].state === 'finished') delete timers[k]; });
+    stopAlarm(); save();
+    Object.keys(ui).forEach(render);
+    refreshOverlay(); syncWakeLock();
+  }
+
   function tick() {
     var now = Date.now(), changed = false, rang = false;
     Object.keys(timers).forEach(function (k) {
@@ -1017,6 +1140,7 @@
     });
     if (changed) { save(); syncWakeLock(); }
     if (rang) startAlarm();
+    refreshOverlay();
   }
 
   function toggle(key) {
@@ -1028,7 +1152,7 @@
       delete timers[key];
       if (!anyFinished()) stopAlarm();
     }
-    save(); render(key); syncWakeLock();
+    save(); render(key); syncWakeLock(); refreshOverlay();
   }
 
   function setup() {
@@ -1048,7 +1172,8 @@
         var ic = document.createElement('span'); ic.className = 't-ic'; ic.setAttribute('aria-hidden', 'true');
         var txt = document.createElement('span'); txt.className = 't-txt';
         el.appendChild(ic); el.appendChild(txt);
-        ui[key] = { el: el, ic: ic, txt: txt, label: label, minutes: minutes };
+        var h2 = art.querySelector('h2');
+        ui[key] = { el: el, ic: ic, txt: txt, label: label, minutes: minutes, recipe: h2 ? h2.textContent : '' };
         var act = function (e) { e.stopPropagation(); e.preventDefault(); toggle(key); };
         el.addEventListener('click', act);
         el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') act(e); });
