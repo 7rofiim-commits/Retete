@@ -360,6 +360,42 @@
     padding: 0.15rem 0.55rem;
     border-radius: 999px;
   }
+  .rest-tag.has-timer {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    padding: 0.25rem 0.7rem 0.25rem 0.3rem;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .rest-tag.has-timer .t-ic {
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 50%;
+    background: var(--ember);
+    color: var(--paper);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.62rem;
+    line-height: 1;
+    flex-shrink: 0;
+    padding-left: 1px;
+  }
+  .rest-tag.has-timer .t-txt { font-variant-numeric: tabular-nums; }
+  .rest-tag.running { background: var(--ember); color: var(--paper); }
+  .rest-tag.running .t-ic { background: var(--paper); color: var(--ember); padding-left: 0; }
+  .rest-tag.finished { background: var(--wheat); color: #2c2420; animation: ring 0.9s ease-in-out infinite; }
+  .rest-tag.finished .t-ic { background: #2c2420; color: var(--wheat); padding-left: 0; }
+  @keyframes ring { 50% { transform: scale(1.06); } }
+  .timer-hint {
+    margin: 0 auto 0.4rem;
+    max-width: 34ch;
+  }
+  @media (prefers-reduced-motion: reduce) { .rest-tag.finished { animation: none; } }
   .note {
     display: block;
     margin-top: 0.45rem;
@@ -692,7 +728,10 @@
 
 </main>
 
-<footer>Atinge un pas ca să-l bifezi — progresul rămâne salvat pe acest telefon.</footer>
+<footer>
+  <p class="timer-hint">Apasă pe un timp de odihnă ca să pornești cronometrul. Sună doar cât aplicația e deschisă, iar ecranul rămâne aprins cât merge.</p>
+  Atinge un pas ca să-l bifezi — progresul rămâne salvat pe acest telefon.
+</footer>
 
 <script>
 (function() {
@@ -882,6 +921,150 @@
 })();
 </script>
 
+<script>
+(function () {
+  var STORE = 'retete-timers';
+  var timers = {};          // key -> { end: ms, state: 'running' | 'finished' }
+  var ui = {};              // key -> { el, txt, ic, label, minutes }
+  var audioCtx = null, wakeLock = null, alarmTimer = null, alarmStop = null;
+
+  function load() { try { timers = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) { timers = {}; } }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(timers)); } catch (e) {} }
+
+  function parseMinutes(text) {
+    var m = text.match(/(\d+)(?:\s*[–-]\s*\d+)?\s*(min|oră|ore)/i);
+    if (!m) return null;
+    return parseInt(m[1], 10) * (/^min/i.test(m[2]) ? 1 : 60);
+  }
+  function fmt(ms) {
+    var t = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(t / 3600), mi = Math.floor((t % 3600) / 60), se = t % 60;
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    return h > 0 ? h + ':' + pad(mi) + ':' + pad(se) : pad(mi) + ':' + pad(se);
+  }
+
+  function ensureAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+  }
+  function beepBurst() {
+    if (!audioCtx) return;
+    try {
+      var t0 = audioCtx.currentTime;
+      for (var i = 0; i < 3; i++) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'sine'; o.frequency.value = 880;
+        g.gain.setValueAtTime(0.0001, t0 + i * 0.35);
+        g.gain.exponentialRampToValueAtTime(0.35, t0 + i * 0.35 + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.35 + 0.28);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t0 + i * 0.35); o.stop(t0 + i * 0.35 + 0.3);
+      }
+    } catch (e) {}
+  }
+  function startAlarm() {
+    stopAlarm();
+    beepBurst();
+    alarmTimer = setInterval(beepBurst, 1800);
+    alarmStop = setTimeout(stopAlarm, 60000);
+  }
+  function stopAlarm() {
+    if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
+    if (alarmStop) { clearTimeout(alarmStop); alarmStop = null; }
+  }
+
+  function anyRunning() { return Object.keys(timers).some(function (k) { return timers[k].state === 'running'; }); }
+  function anyFinished() { return Object.keys(timers).some(function (k) { return timers[k].state === 'finished'; }); }
+  function syncWakeLock() {
+    try {
+      if (!('wakeLock' in navigator)) return;
+      if (anyRunning() && !wakeLock) {
+        navigator.wakeLock.request('screen').then(function (l) {
+          wakeLock = l;
+          l.addEventListener('release', function () { wakeLock = null; });
+        }).catch(function () {});
+      } else if (!anyRunning() && wakeLock) {
+        wakeLock.release().catch(function () {}); wakeLock = null;
+      }
+    } catch (e) {}
+  }
+
+  function render(key) {
+    var u = ui[key], t = timers[key];
+    if (!u) return;
+    u.el.classList.remove('running', 'finished');
+    if (!t) {
+      u.ic.textContent = '▶'; u.txt.textContent = u.label;
+      u.el.setAttribute('aria-label', 'Pornește cronometrul: ' + u.label);
+    } else if (t.state === 'running') {
+      u.el.classList.add('running');
+      u.ic.textContent = '■'; u.txt.textContent = fmt(t.end - Date.now());
+      u.el.setAttribute('aria-label', 'Oprește cronometrul. Rămas: ' + fmt(t.end - Date.now()));
+    } else {
+      u.el.classList.add('finished');
+      u.ic.textContent = '✓'; u.txt.textContent = 'Gata! Apasă ca să oprești';
+      u.el.setAttribute('aria-label', 'Cronometru terminat. Apasă ca să oprești alarma');
+    }
+  }
+
+  function tick() {
+    var now = Date.now(), changed = false, rang = false;
+    Object.keys(timers).forEach(function (k) {
+      var t = timers[k];
+      if (t.state === 'running' && t.end <= now) { t.state = 'finished'; changed = true; rang = true; }
+      render(k);
+    });
+    if (changed) { save(); syncWakeLock(); }
+    if (rang) startAlarm();
+  }
+
+  function toggle(key) {
+    ensureAudio();
+    var t = timers[key];
+    if (!t) {
+      timers[key] = { end: Date.now() + ui[key].minutes * 60000, state: 'running' };
+    } else {
+      delete timers[key];
+      if (!anyFinished()) stopAlarm();
+    }
+    save(); render(key); syncWakeLock();
+  }
+
+  function setup() {
+    load();
+    var arts = document.querySelectorAll('article.recipe');
+    Array.prototype.forEach.call(arts, function (art) {
+      var tags = art.querySelectorAll('.rest-tag');
+      Array.prototype.forEach.call(tags, function (el, i) {
+        var minutes = parseMinutes(el.textContent);
+        if (!minutes) return;                       // „Peste noapte”, „Până își dublează volumul”: fără cronometru
+        var key = art.id + '-' + i;
+        var label = el.textContent.trim();
+        el.textContent = '';
+        el.classList.add('has-timer');
+        el.setAttribute('role', 'button');
+        el.setAttribute('tabindex', '0');
+        var ic = document.createElement('span'); ic.className = 't-ic'; ic.setAttribute('aria-hidden', 'true');
+        var txt = document.createElement('span'); txt.className = 't-txt';
+        el.appendChild(ic); el.appendChild(txt);
+        ui[key] = { el: el, ic: ic, txt: txt, label: label, minutes: minutes };
+        var act = function (e) { e.stopPropagation(); e.preventDefault(); toggle(key); };
+        el.addEventListener('click', act);
+        el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') act(e); });
+        render(key);
+      });
+    });
+    Object.keys(timers).forEach(function (k) { if (!ui[k]) delete timers[k]; });
+    tick();
+    setInterval(tick, 500);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') { tick(); syncWakeLock(); }
+    });
+  }
+  setup();
+})();
+</script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
