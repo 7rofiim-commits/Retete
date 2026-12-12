@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rețetele mele</title>
+<meta name="theme-color" content="#221c18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rețete">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --crust: #f3ead9;
+    --crust-2: #e9dcc0;
+    --dough: #2c2420;
+    --dough-soft: #4a3f37;
+    --wheat: #c9973b;
+    --wheat-deep: #a97a26;
+    --ember: #a8452f;
+    --line: rgba(44,36,32,0.14);
+    --paper: #fffdf9;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --crust: #221c18;
+      --crust-2: #2c2420;
+      --dough: #f3ead9;
+      --dough-soft: #cdbfae;
+      --wheat: #d9a94a;
+      --wheat-deep: #e8bc63;
+      --ember: #d0654a;
+      --line: rgba(243,234,217,0.16);
+      --paper: #2a231f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --crust: #221c18;
+    --crust-2: #2c2420;
+    --dough: #f3ead9;
+    --dough-soft: #cdbfae;
+    --wheat: #d9a94a;
+    --wheat-deep: #e8bc63;
+    --ember: #d0654a;
+    --line: rgba(243,234,217,0.16);
+    --paper: #2a231f;
+  }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--crust);
+    color: var(--dough);
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100%;
+  }
+  html { height: 100%; }
+
+  .hero {
+    padding: 3rem 1.5rem 1.5rem;
+    text-align: center;
+    position: relative;
+  }
+  .hero .kicker {
+    font-size: 0.8rem;
+    letter-spacing: 0.02em;
+    color: var(--dough-soft);
+    margin: 0 0 0.6rem;
+  }
+  .hero h1 {
+    font-family: 'Fraunces', serif;
+    font-optical-sizing: auto;
+    font-weight: 600;
+    font-size: clamp(2.2rem, 8vw, 3.4rem);
+    line-height: 1.05;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .hero p.sub {
+    max-width: 34ch;
+    margin: 0.9rem auto 0;
+    color: var(--dough-soft);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .tabs {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    background: var(--crust);
+    border-bottom: 1px solid var(--line);
+    padding: 0.7rem 1rem;
+  }
+  .tabs-label {
+    font-size: 0.78rem;
+    color: var(--dough-soft);
+    margin-right: 0.1rem;
+    white-space: nowrap;
+  }
+  .select-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .select-wrap select {
+    appearance: none;
+    -webkit-appearance: none;
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--dough);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.5rem 2.3rem 0.5rem 1rem;
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+  }
+  .select-wrap select:hover,
+  .select-wrap select:focus-visible {
+    border-color: var(--wheat-deep);
+  }
+  .select-wrap::after {
+    content: "";
+    position: absolute;
+    right: 1rem;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--dough-soft);
+    border-bottom: 2px solid var(--dough-soft);
+    transform: rotate(45deg);
+    pointer-events: none;
+    margin-top: -3px;
+  }
+  .add-btn {
+    flex-shrink: 0;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background: var(--dough);
+    color: var(--paper);
+    font-size: 1.3rem;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s ease;
+  }
+  .add-btn:hover { background: var(--ember); }
+  .add-btn:active { transform: scale(0.95); }
+
+  main {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 1.75rem 1.25rem 4rem;
+  }
+
+  .recipe { display: none; }
+  .recipe.active { display: block; animation: rise 0.35s ease; }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .recipe-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.3rem;
+  }
+  .recipe-head h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 1.6rem;
+    margin: 0;
+  }
+  .yield {
+    font-size: 0.85rem;
+    color: var(--wheat-deep);
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .oven-line {
+    color: var(--dough-soft);
+    font-size: 0.92rem;
+    margin: 0 0 1.6rem;
+  }
+
+  section.block {
+    margin-bottom: 1.9rem;
+  }
+  section.block h3 {
+    font-family: 'Fraunces', serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 0 0 0.8rem;
+    color: var(--dough);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  section.block h3::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ember);
+    flex-shrink: 0;
+  }
+
+  .ingredients {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .ingredients li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.7rem 1rem;
+    font-size: 0.96rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .ingredients li:last-child { border-bottom: none; }
+  .ingredients li span:first-child { color: var(--dough); }
+  .ingredients li span:last-child {
+    color: var(--wheat-deep);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .ingredients li.group-head {
+    background: var(--crust-2);
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--dough);
+    padding: 0.55rem 1rem;
+  }
+
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    counter-reset: step;
+  }
+  .steps li {
+    counter-increment: step;
+    display: flex;
+    gap: 0.9rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--line);
+    align-items: flex-start;
+  }
+  .steps li:last-child { border-bottom: none; }
+  .steps li.stage-head {
+    display: block;
+    counter-increment: none;
+    padding: 1.4rem 0 0.6rem;
+    border-bottom: 2px solid var(--wheat);
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--dough);
+  }
+  .steps li.stage-head:first-child { padding-top: 0.2rem; }
+  .steps li.stage-head small {
+    display: block;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 500;
+    font-size: 0.82rem;
+    color: var(--dough-soft);
+    margin-top: 0.2rem;
+  }
+  .step-num {
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--paper);
+    background: var(--dough);
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 0.05rem;
+    transition: background 0.2s ease, opacity 0.2s ease;
+  }
+  .steps li.done .step-num {
+    background: var(--wheat);
+  }
+  .step-text {
+    flex: 1;
+    font-size: 0.98rem;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: opacity 0.2s ease, color 0.2s ease;
+  }
+  .steps li.done .step-text {
+    opacity: 0.5;
+    text-decoration: line-through;
+    text-decoration-color: var(--dough-soft);
+  }
+  .stage { margin-bottom: 2.4rem; }
+  .stage-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 1.2rem;
+    color: var(--dough);
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--wheat);
+    margin-bottom: 1rem;
+  }
+  .stage-title small {
+    display: block;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 500;
+    font-size: 0.82rem;
+    color: var(--dough-soft);
+    margin-top: 0.2rem;
+  }
+  .sub-label {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--dough-soft);
+    margin: 1.1rem 0 0.6rem;
+  }
+  .rest-tag {
+    display: inline-block;
+    margin-top: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ember);
+    background: rgba(168,69,47,0.1);
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+  }
+  .note {
+    display: block;
+    margin-top: 0.45rem;
+    font-size: 0.85rem;
+    color: var(--dough-soft);
+    border-left: 3px solid var(--wheat);
+    padding-left: 0.7rem;
+    line-height: 1.45;
+  }
+
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin: 1.2rem 0 1.8rem;
+  }
+  .progress-track {
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--crust-2);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--wheat);
+    width: 0%;
+    transition: width 0.3s ease;
+    border-radius: 999px;
+  }
+  .progress-label {
+    font-size: 0.78rem;
+    color: var(--dough-soft);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .reset-btn {
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--dough-soft);
+    font-size: 0.78rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .reset-btn:hover { border-color: var(--wheat-deep); color: var(--wheat-deep); }
+
+  footer {
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--dough-soft);
+    padding-bottom: 1rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ember);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .recipe.active { animation: none; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>Rețetele mele</h1>
+  <p class="sub">Rețete pas cu pas. Apasă pe fiecare etapă pe măsură ce o termini.</p>
+</div>
+
+<nav class="tabs">
+  <span class="tabs-label" id="status-text">Rețetă:</span>
+  <div class="select-wrap">
+    <select id="recipe-select">
+      <option value="coli">Pâine Coli</option>
+      <option value="lila">Pâine Lila</option>
+      <option value="kebab">Pâine Kebab</option>
+      <option value="pizza">Pizza cu bigă</option>
+      <option value="focaccia">Focaccia</option>
+    </select>
+  </div>
+</nav>
+
+<main>
+
+  <article class="recipe active" id="coli">
+    <div class="recipe-head">
+      <h2>Pâine Coli</h2>
+      <span class="yield">2 pâini</span>
+    </div>
+    <p class="oven-line">Cuptor 200°C · aproximativ 50 minute</p>
+
+    <section class="block">
+      <h3>Ingrediente</h3>
+      <ul class="ingredients">
+        <li><span>Apă</span><span>1 l</span></li>
+        <li><span>Făină</span><span>1,3 – 1,4 kg</span></li>
+        <li><span>Sare</span><span>1 lingură rasă</span></li>
+        <li><span>Drojdie</span><span>7 g</span></li>
+        <li><span>Zahăr (pentru maia)</span><span>1 lingură rasă</span></li>
+        <li><span>Ulei</span><span>50 – 60 ml</span></li>
+      </ul>
+    </section>
+
+    <section class="block">
+      <h3>Mod de preparare</h3>
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" id="fill-coli"></div></div>
+        <span class="progress-label" id="label-coli">0/12</span>
+        <button class="reset-btn" data-reset="coli">Reia</button>
+      </div>
+      <ol class="steps" id="steps-coli">
+        <li><span class="step-num">1</span><span class="step-text">Încălzește apa.</span></li>
+        <li><span class="step-num">2</span><span class="step-text">Pregătește maiaua: într-un vas pune un pahar din apa caldă, lingura de zahăr rasă, drojdia și circa jumătate de pahar de făină, până obții o compoziție ca de clătite. Acoperă vasul.<br><span class="rest-tag">Odihnă 15 min</span></span></li>
+        <li><span class="step-num">3</span><span class="step-text">Adaugă sarea peste maia, apoi încorporează restul de apă și de făină, treptat.</span></li>
+        <li><span class="step-num">4</span><span class="step-text">Când compoziția e omogenă, adaugă uleiul (50–60 ml), tot treptat.</span></li>
+        <li><span class="step-num">5</span><span class="step-text">Frământă prin împăturire, până aluatul se omogenizează.<br><span class="rest-tag">Odihnă 20–30 min</span></span></li>
+        <li><span class="step-num">6</span><span class="step-text">Împăturește din nou 2–3 minute, lasă la odihnă, apoi repetă împăturitul de încă 2–3 ori.</span></li>
+        <li><span class="step-num">7</span><span class="step-text">Pudrează masa cu făină, întinde aluatul și împarte-l în 4 bucăți; formează bilute, presară făină deasupra.<br><span class="rest-tag">Odihnă 15 min</span></span></li>
+        <li><span class="step-num">8</span><span class="step-text">Ia câte 2 bilute, întinde-le, rulează-le și împletește-le.</span></li>
+        <li><span class="step-num">9</span><span class="step-text">Așază împletiturile în tavă.<br><span class="rest-tag">Odihnă 1 oră</span></span></li>
+        <li><span class="step-num">10</span><span class="step-text">Unge deasupra cu ulei, unt sau ou bătut.</span></li>
+        <li><span class="step-num">11</span><span class="step-text">Coace la 200°C timp de 50 de minute.</span></li>
+        <li><span class="step-num">12</span><span class="step-text">Lasă puțin la răcit înainte de tăiat, apoi servește.</span></li>
+      </ol>
+    </section>
+  </article>
+
+  <article class="recipe" id="lila">
+    <div class="recipe-head">
+      <h2>Pâine Lila</h2>
+      <span class="yield">1 pâine</span>
+    </div>
+    <p class="oven-line">Cuptor 200°C · aproximativ 50 minute</p>
+
+    <section class="block">
+      <h3>Ingrediente</h3>
+      <ul class="ingredients">
+        <li><span>Făină</span><span>500 g</span></li>
+        <li><span>Drojdie</span><span>7 g (jumătate de plic)</span></li>
+        <li><span>Apă</span><span>325 ml</span></li>
+        <li><span>Sare</span><span>2 lingurițe</span></li>
+      </ul>
+    </section>
+
+    <section class="block">
+      <h3>Mod de preparare</h3>
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" id="fill-lila"></div></div>
+        <span class="progress-label" id="label-lila">0/9</span>
+        <button class="reset-btn" data-reset="lila">Reia</button>
+      </div>
+      <ol class="steps" id="steps-lila">
+        <li><span class="step-num">1</span><span class="step-text">Amestecă și omogenizează drojdia cu făina, într-un vas.</span></li>
+        <li><span class="step-num">2</span><span class="step-text">Adaugă jumătate din apă și amestecă, apoi restul, puțin câte puțin, până se încorporează toată apa.</span></li>
+        <li><span class="step-num">3</span><span class="step-text">La final, adaugă sarea.</span></li>
+        <li><span class="step-num">4</span><span class="step-text">Frământă aproximativ 30 de minute, până obții un aluat legat, dar nu neapărat foarte fin.</span></li>
+        <li><span class="step-num">5</span><span class="step-text">Acoperă vasul cu un prosop umezit și lasă aluatul la odihnă.<br><span class="rest-tag">Odihnă 30 min</span></span></li>
+        <li><span class="step-num">6</span><span class="step-text">Întinde aluatul pe blat, ca un cearșaf, apoi împăturește-l.</span></li>
+        <li><span class="step-num">7</span><span class="step-text">Lasă-l la crescut până își dublează volumul.<br><span class="rest-tag">Până își dublează volumul</span></span></li>
+        <li><span class="step-num">8</span><span class="step-text">Pudrează tava cu făină, așază ușor aluatul deasupra și pudrează-l și pe el cu puțină făină.</span></li>
+        <li><span class="step-num">9</span><span class="step-text">Coace la 200°C timp de 50 de minute.</span></li>
+      </ol>
+    </section>
+  </article>
+
+  <article class="recipe" id="kebab">
+    <div class="recipe-head">
+      <h2>Pâine Kebab</h2>
+      <span class="yield">8 lipii mari</span>
+    </div>
+    <p class="oven-line">Tigaie antiaderentă, fără ulei · 2–3 min pe fiecare parte</p>
+
+    <section class="block">
+      <h3>Ingrediente</h3>
+      <ul class="ingredients">
+        <li><span>Lapte călduț</span><span>130 ml</span></li>
+        <li><span>Apă călduță</span><span>130 ml</span></li>
+        <li><span>Iaurt natural</span><span>1 buc (120–125 g)</span></li>
+        <li><span>Ulei de măsline</span><span>10 ml</span></li>
+        <li><span>Zahăr</span><span>5 g</span></li>
+        <li><span>Sare</span><span>5 g</span></li>
+        <li><span>Drojdie uscată</span><span>7 g</span></li>
+        <li><span>Făină</span><span>530 g</span></li>
+      </ul>
+    </section>
+
+    <section class="block">
+      <h3>Mod de preparare</h3>
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" id="fill-kebab"></div></div>
+        <span class="progress-label" id="label-kebab">0/8</span>
+        <button class="reset-btn" data-reset="kebab">Reia</button>
+      </div>
+      <ol class="steps" id="steps-kebab">
+        <li><span class="step-num">1</span><span class="step-text">Toarnă laptele călduț și apa călduță într-un bol spațios. Adaugă zahărul și drojdia uscată, amestecă bine cu un tel.</span></li>
+        <li><span class="step-num">2</span><span class="step-text">Adaugă făina, sarea, iaurtul natural și uleiul de măsline. Amestecă mai întâi cu o lingură de lemn, până se leagă aluatul.</span></li>
+        <li><span class="step-num">3</span><span class="step-text">Răstoarnă aluatul pe blat și frământă cu mâinile 3–4 minute, până obții un aluat neted, omogen și ușor elastic.</span></li>
+        <li><span class="step-num">4</span><span class="step-text">Pune bila de aluat înapoi în bol și acoperă cu un prosop curat de bucătărie.<br><span class="rest-tag">Dospire 1 oră, într-un loc călduros</span></span></li>
+        <li><span class="step-num">5</span><span class="step-text">Scoate aluatul dospit pe blat, apasă ușor pentru a elimina aerul, apoi împarte-l în 8 porții egale (circa 120 g fiecare) și formează bile netede.</span></li>
+        <li><span class="step-num">6</span><span class="step-text">Întinde fiecare bilă cu sucitorul, pe blatul presărat cu puțină făină, dându-i o formă alungită/ovală.</span></li>
+        <li><span class="step-num">7</span><span class="step-text">Încinge bine o tigaie antiaderentă, fără ulei. Așază lipia și întoarce-o pe ambele părți la fiecare 2–3 minute — se va umfla ca un balon. Scoate-o când e frumos rumenită.</span></li>
+        <li><span class="step-num">8</span><span class="step-text">Taie marginea lipiei calde cu o foarfecă sau un cuțit, ca să deschizi buzunarul interior. Umple-o cu sos de usturoi/iaurt, legume, carne de kebab și sosul preferat.</span></li>
+      </ol>
+    </section>
+  </article>
+
+  <article class="recipe" id="pizza">
+    <div class="recipe-head">
+      <h2>Pizza cu bigă</h2>
+      <span class="yield">bile de 250 g</span>
+    </div>
+    <p class="oven-line">Cuptor 350°C · 10–15 minute · începe cu o zi înainte</p>
+
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="fill-pizza"></div></div>
+      <span class="progress-label" id="label-pizza">0/18</span>
+      <button class="reset-btn" data-reset="pizza">Reia</button>
+    </div>
+
+    <section class="block stage">
+      <div class="stage-title">Etapa 1 — Biga<small>Cu o zi înainte</small></div>
+      <div class="sub-label">Ingrediente</div>
+      <ul class="ingredients">
+        <li><span>Făină</span><span>500 g</span></li>
+        <li><span>Apă la temperatura camerei</span><span>250 ml</span></li>
+        <li><span>Drojdie uscată</span><span>un vârf de linguriță</span></li>
+      </ul>
+      <div class="sub-label">Mod de preparare</div>
+      <ol class="steps">
+        <li><span class="step-num">1</span><span class="step-text">Dizolvă drojdia în apă, apoi toarnă amestecul peste făină.</span></li>
+        <li><span class="step-num">2</span><span class="step-text">Amestecă cu mâna, doar până când făina este încorporată. Nu frământa!<span class="note">La final, biga trebuie să arate ca niște zdrențe, ca niște ouă jumări (scrambled eggs), nu ca un aluat neted.</span></span></li>
+        <li><span class="step-num">3</span><span class="step-text">Acoperă vasul și lasă biga la temperatura camerei.<br><span class="rest-tag">Odihnă 1 oră</span></span></li>
+        <li><span class="step-num">4</span><span class="step-text">Pune vasul la frigider.<br><span class="rest-tag">Peste noapte</span><span class="note">Pentru etapa următoare folosești doar 250 g din bigă, nu toată cantitatea.</span></span></li>
+      </ol>
+    </section>
+
+    <section class="block stage">
+      <div class="stage-title">Etapa 2 — Aluatul final și dospirea<small>A doua zi</small></div>
+      <div class="sub-label">Ingrediente</div>
+      <ul class="ingredients">
+        <li><span>Bigă rece, din frigider</span><span>250 g</span></li>
+        <li><span>Făină</span><span>500 g</span></li>
+        <li><span>Apă la temperatura camerei</span><span>270 ml (2 × 135 ml)</span></li>
+        <li><span>Drojdie uscată</span><span>1 linguriță</span></li>
+        <li><span>Sare</span><span>2 lingurițe</span></li>
+        <li><span>Apă pentru dizolvarea sării</span><span>½ păhărel de shot</span></li>
+        <li><span>Ulei</span><span>2 linguri</span></li>
+      </ul>
+      <div class="sub-label">Mod de preparare</div>
+      <ol class="steps">
+        <li><span class="step-num">1</span><span class="step-text">Pune cei 250 g de bigă într-un vas și adaugă prima porție de 135 ml apă. Desfă și amestecă biga în apă cât mai bine.</span></li>
+        <li><span class="step-num">2</span><span class="step-text">Adaugă cei 500 g de făină și începe să amesteci.</span></li>
+        <li><span class="step-num">3</span><span class="step-text">Separat, dizolvă drojdia în restul de 135 ml apă.</span></li>
+        <li><span class="step-num">4</span><span class="step-text">Adaugă treptat apa cu drojdie, frământând până când este încorporată complet.</span></li>
+        <li><span class="step-num">5</span><span class="step-text">Când aluatul începe să se lege, dizolvă sarea în jumătatea de shot cu apă și încorporează amestecul în aluat.</span></li>
+        <li><span class="step-num">6</span><span class="step-text">După ce aluatul se leagă din nou, adaugă cele 2 linguri de ulei și continuă frământarea până la încorporare.</span></li>
+        <li><span class="step-num">7</span><span class="step-text">Scoate aluatul pe blat, formează o bilă și acoper-o cu un castron întors.<br><span class="rest-tag">Odihnă 30 min</span></span></li>
+        <li><span class="step-num">8</span><span class="step-text">Întinde ușor aluatul într-o foaie subțire, ca un „cearșaf”, fără să-l rupi. Adu colțurile spre centru și repetă împăturirea încă o dată, până obții o bilă cu îmbinarea adunată deasupra („moțul”).</span></li>
+        <li><span class="step-num">9</span><span class="step-text">Întoarce bila cu îmbinarea în jos, acoper-o din nou cu castronul.<br><span class="rest-tag">Odihnă 30 min</span></span></li>
+        <li><span class="step-num">10</span><span class="step-text">Cântărește aluatul și împarte-l în porții de 250 g. Modelează fiecare porție într-o bilă.</span></li>
+        <li><span class="step-num">11</span><span class="step-text">Așază bilele în cutia Ooni și închide capacul.<br><span class="rest-tag">Dospire ~3 ore, până își dublează volumul</span></span></li>
+      </ol>
+    </section>
+
+    <section class="block stage">
+      <div class="stage-title">Etapa 3 — Formarea și coacerea<small>Când aluatul e dospit</small></div>
+      <div class="sub-label">Ingrediente</div>
+      <ul class="ingredients">
+        <li><span>Bile de aluat dospite</span><span>din etapa 2</span></li>
+        <li><span>Sos și toppinguri</span><span>după gust</span></li>
+      </ul>
+      <div class="sub-label">Mod de preparare</div>
+      <ol class="steps">
+        <li><span class="step-num">1</span><span class="step-text">Preîncălzește cuptorul la 350°C.</span></li>
+        <li><span class="step-num">2</span><span class="step-text">Întinde fiecare bilă de aluat, adaugă sosul și toppingurile preferate, apoi așază pizza într-o tavă potrivită pentru această temperatură.<span class="note">Hârtia de copt se folosește doar în limita temperaturii indicate pe ambalaj; nu presupune că e potrivită pentru 350°C.</span></span></li>
+        <li><span class="step-num">3</span><span class="step-text">Coace 10–15 minute, conform metodei tale, urmărind rumenirea blatului și a marginilor. Timpul poate varia în funcție de cuptor, tavă și grosimea pizzei.</span></li>
+      </ol>
+    </section>
+  </article>
+
+  <article class="recipe" id="focaccia">
+    <div class="recipe-head">
+      <h2>Focaccia</h2>
+      <span class="yield">1 tavă</span>
+    </div>
+    <p class="oven-line">Cuptor preîncălzit la 250°C · 12 min la 220°C, apoi 180°C · 35 min în total</p>
+
+    <section class="block">
+      <h3>Ingrediente</h3>
+      <ul class="ingredients">
+        <li><span>Făină</span><span>500 g</span></li>
+        <li><span>Apă</span><span>400 ml</span></li>
+        <li><span>Drojdie</span><span>5 g</span></li>
+        <li><span>Sare</span><span>2 lingurițe</span></li>
+        <li><span>Apă pentru dizolvarea sării</span><span>½ păhărel de shot</span></li>
+        <li><span>Ulei de măsline (în aluat)</span><span>2 linguri</span></li>
+        <li><span>Ulei de măsline (tavă și deasupra)</span><span>după nevoie</span></li>
+      </ul>
+    </section>
+
+    <section class="block">
+      <h3>Mod de preparare</h3>
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" id="fill-focaccia"></div></div>
+        <span class="progress-label" id="label-focaccia">0/14</span>
+        <button class="reset-btn" data-reset="focaccia">Reia</button>
+      </div>
+      <ol class="steps" id="steps-focaccia">
+        <li><span class="step-num">1</span><span class="step-text">Dizolvă drojdia (5 g) în cei 400 ml de apă.</span></li>
+        <li><span class="step-num">2</span><span class="step-text">Pune făina (500 g) într-un vas și toarnă treptat apa cu drojdie, amestecând, până o termini pe toată.</span></li>
+        <li><span class="step-num">3</span><span class="step-text">Când aluatul s-a legat, dizolvă sarea (2 lingurițe) în jumătate de păhărel de shot cu apă și adaug-o în aluat.</span></li>
+        <li><span class="step-num">4</span><span class="step-text">După ce aluatul s-a legat din nou, adaugă cele 2 linguri de ulei de măsline.</span></li>
+        <li><span class="step-num">5</span><span class="step-text">Adună aluatul din lateral spre mijloc, cu o spatulă, de câteva ori. Acoperă vasul.<br><span class="rest-tag">Odihnă 15 min</span></span></li>
+        <li><span class="step-num">6</span><span class="step-text">Scoate aluatul pe blatul de lemn și fă stretch and fold cu mâinile ușor umede.<br><span class="rest-tag">Odihnă 30 min</span></span></li>
+        <li><span class="step-num">7</span><span class="step-text">Repetă stretch and fold-ul încă de 2 ori (3 runde în total), cu câte 30 de minute de pauză între runde.</span></li>
+        <li><span class="step-num">8</span><span class="step-text">Pune aluatul în recipientul de odihnă.<br><span class="rest-tag">Odihnă 2 ore</span></span></li>
+        <li><span class="step-num">9</span><span class="step-text">Pregătește o tavă cu hârtie de copt unsă cu ulei. Toarnă aluatul în tavă și întinde-l uniform pe toată suprafața.</span></li>
+        <li><span class="step-num">10</span><span class="step-text">Toarnă ulei de măsline pe deasupra, în câteva dungi, apoi apasă cu degetele în aluat ca să faci gropițe.</span></li>
+        <li><span class="step-num">11</span><span class="step-text">Lasă aluatul în tavă la odihnă, cât se preîncălzește cuptorul la 250°C.<br><span class="rest-tag">Odihnă 20–30 min</span></span></li>
+        <li><span class="step-num">12</span><span class="step-text">Pune tava în cuptor și reglează temperatura la 220°C. Coace așa 12 minute.</span></li>
+        <li><span class="step-num">13</span><span class="step-text">Scade temperatura la 180°C și coace până la 35 de minute în total.</span></li>
+        <li><span class="step-num">14</span><span class="step-text">Scoate focaccia, acoper-o cu o altă hârtie de copt și cu un prosop, ca să rămână moale.</span></li>
+      </ol>
+    </section>
+  </article>
+
+</main>
+
+<footer>Atinge un pas ca să-l bifezi — progresul rămâne salvat pe acest telefon.</footer>
+
+<script>
+(function() {
+  const builtIn = ['coli', 'lila', 'kebab', 'pizza', 'focaccia'];
+  const select = document.getElementById('recipe-select');
+  const fileInput = document.getElementById('recipe-file');
+  const statusText = document.getElementById('status-text');
+  let lastValue = select.value;
+
+  function safeGet(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback)); }
+    catch (e) { return fallback; }
+  }
+  function safeSet(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); }
+    catch (e) { /* ignore */ }
+  }
+  function escapeHtml(str) {
+    return String(str == null ? '' : str).replace(/[&<>"']/g, function(ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function stepItems(id) {
+    return Array.from(document.getElementById(id).querySelectorAll('.steps > li'));
+  }
+
+  function updateProgress(id) {
+    if (!document.getElementById(id)) return;
+    const items = stepItems(id);
+    const doneCount = items.filter(function(li) { return li.classList.contains('done'); }).length;
+    document.getElementById('fill-' + id).style.width = (items.length ? (doneCount / items.length * 100) : 0) + '%';
+    document.getElementById('label-' + id).textContent = doneCount + '/' + items.length;
+  }
+
+  function setupRecipeProgress(id) {
+    const key = 'bread-progress-' + id;
+    const done = safeGet(key, []);
+    const items = stepItems(id);
+
+    items.forEach(function(li, idx) {
+      if (done.includes(idx)) li.classList.add('done');
+      const text = li.querySelector('.step-text');
+      text.addEventListener('click', function() {
+        li.classList.toggle('done');
+        const nowDone = items.reduce(function(acc, el, i) {
+          if (el.classList.contains('done')) acc.push(i);
+          return acc;
+        }, []);
+        safeSet(key, nowDone);
+        updateProgress(id);
+      });
+    });
+
+    updateProgress(id);
+
+    const resetBtn = document.querySelector('[data-reset="' + id + '"]');
+    resetBtn.addEventListener('click', function() {
+      items.forEach(function(li) { li.classList.remove('done'); });
+      safeSet(key, []);
+      updateProgress(id);
+    });
+  }
+
+  function buildRecipeArticle(id, data) {
+    const art = document.createElement('article');
+    art.className = 'recipe';
+    art.id = id;
+
+    const ingredientsHTML = (data.ingredients || []).map(function(ing) {
+      return '<li><span>' + escapeHtml(ing.name) + '</span><span>' + escapeHtml(ing.qty) + '</span></li>';
+    }).join('');
+
+    const stepsHTML = (data.steps || []).map(function(step, idx) {
+      const restHTML = step.rest ? ('<br><span class="rest-tag">' + escapeHtml(step.rest) + '</span>') : '';
+      return '<li><span class="step-num">' + (idx + 1) + '</span><span class="step-text">' + escapeHtml(step.text) + restHTML + '</span></li>';
+    }).join('');
+
+    art.innerHTML =
+      '<div class="recipe-head"><h2>' + escapeHtml(data.name) + '</h2><span class="yield">' + escapeHtml(data.yield) + '</span></div>' +
+      '<p class="oven-line">' + escapeHtml(data.cookLine) + '</p>' +
+      '<section class="block"><h3>Ingrediente</h3><ul class="ingredients">' + ingredientsHTML + '</ul></section>' +
+      '<section class="block"><h3>Mod de preparare</h3>' +
+      '<div class="progress-wrap"><div class="progress-track"><div class="progress-fill" id="fill-' + id + '"></div></div>' +
+      '<span class="progress-label" id="label-' + id + '">0/' + (data.steps || []).length + '</span>' +
+      '<button class="reset-btn" data-reset="' + id + '">Reia</button></div>' +
+      '<ol class="steps" id="steps-' + id + '">' + stepsHTML + '</ol></section>';
+
+    document.querySelector('main').appendChild(art);
+  }
+
+  function addOptionForRecipe(id, name) {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = name;
+    select.appendChild(opt);
+  }
+
+  function switchTo(id) {
+    document.querySelectorAll('.recipe').forEach(function(r) { r.classList.remove('active'); });
+    const art = document.getElementById(id);
+    if (art) art.classList.add('active');
+    select.value = id;
+    lastValue = id;
+  }
+
+  // Set up built-in recipes
+  builtIn.forEach(setupRecipeProgress);
+
+  // Load any custom recipes saved on this device
+  const customRecipes = safeGet('custom-recipes', []);
+  customRecipes.forEach(function(item) {
+    buildRecipeArticle(item.id, item.data);
+    addOptionForRecipe(item.id, item.data.name);
+    setupRecipeProgress(item.id);
+  });
+
+  select.addEventListener('change', function() {
+    switchTo(select.value);
+  });
+
+  if (fileInput) fileInput.addEventListener('change', function() {
+    const file = fileInput.files[0];
+    fileInput.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function() { addRecipeFromText(String(reader.result || '')); };
+    reader.onerror = function() { alert('Nu am putut citi fișierul.'); };
+    reader.readAsText(file);
+  });
+
+  async function addRecipeFromText(rawText) {
+    if (!rawText.trim()) { alert('Fișierul pare gol.'); return; }
+    statusText.textContent = 'Se citește rețeta…';
+    select.disabled = true;
+    try {
+      const sample = await claude.use('sample');
+      if (!sample) {
+        alert('Adăugarea automată nu e disponibilă chiar acum în acest spațiu. Poți să-mi trimiți rețeta direct în chat și o adaug eu.');
+        return;
+      }
+      const prompt =
+        'Primești textul brut al unei rețete culinare, scris de mână de un utilizator, posibil dezordonat. ' +
+        'Extrage informațiile și întoarce STRICT un obiect JSON (fără text în jur, fără ```), cu exact această formă:\n' +
+        '{\n' +
+        '  "name": "numele rețetei, scurt, fără cuvântul \'Rețetă\'",\n' +
+        '  "yield": "cât iese, scurt, ex: \'4 porții\' sau \'2 pâini\'",\n' +
+        '  "cookLine": "o propoziție scurtă cu metoda de gătit/coacere, temperatură și timp, ex: \'Cuptor 200°C · 40 minute\'",\n' +
+        '  "ingredients": [{"name": "...", "qty": "..."}],\n' +
+        '  "steps": [{"text": "...", "rest": "opțional - un timp de odihnă/așteptare din acest pas, scurt, altfel null"}]\n' +
+        '}\n' +
+        'Scrie în limba română, cu propoziții complete și clare. Păstrează ordinea pașilor din text. ' +
+        'Nu inventa ingrediente sau pași care nu apar în text.\n\n' +
+        'Text sursă:\n"""\n' + rawText + '\n"""';
+
+      const data = await sample.json(prompt, { modelTier: 'default' });
+
+      if (!data || !data.name || !Array.isArray(data.ingredients) || !Array.isArray(data.steps) || !data.steps.length) {
+        alert('Nu am reușit să înțeleg structura rețetei din acest fișier. Poți încerca alt fișier, sau mi-o trimiți direct în chat.');
+        return;
+      }
+
+      const id = 'r' + Date.now();
+      buildRecipeArticle(id, data);
+      addOptionForRecipe(id, data.name);
+      setupRecipeProgress(id);
+
+      const customRecipes = safeGet('custom-recipes', []);
+      customRecipes.push({ id: id, data: data });
+      safeSet('custom-recipes', customRecipes);
+
+      switchTo(id);
+    } catch (err) {
+      const code = err && err.code;
+      if (code === 'not_granted') {
+        alert('Trebuie să permiți accesul, ca să pot citi rețeta automat.');
+      } else if (code === 'rate_limited') {
+        alert('Prea multe încercări la rând — mai încearcă o dată peste puțin timp.');
+      } else {
+        alert('Nu am putut procesa fișierul. Poți încerca din nou, sau mi-l trimiți direct în chat.');
+      }
+    } finally {
+      statusText.textContent = 'Rețetă:';
+      select.disabled = false;
+    }
+  }
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
